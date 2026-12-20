@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JARVIS</title>
+<meta name="claude:search" content="A voice-first JARVIS assistant for Android phones. Say what you want, such as call Mom, WhatsApp a friend, play a song on Spotify or YouTube, navigate somewhere, add a calendar event or write an email, and it opens the right app for you. Glowing orb interface, hands-free mode, saved contacts.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--c:#4fd8ff;--b:#1ea7ff;--bg:#020a14;--ln:rgba(46,170,255,.5);--pn:rgba(6,26,48,.85);--tx:#d6f3ff;--dm:#7fb4d4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg)}
+body{display:flex;flex-direction:column;height:100dvh;background:radial-gradient(ellipse at 50% 30%,#08365e 0%,#031225 50%,var(--bg) 90%);color:var(--tx);font-family:"Segoe UI",system-ui,Roboto,sans-serif;overflow:hidden}
+#top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+#top b{letter-spacing:.35em;color:var(--c);font-size:14px}
+.sm{background:var(--pn);border:1px solid var(--ln);color:var(--tx);border-radius:16px;padding:7px 12px;font-size:13px;font-family:inherit}
+.sm.on{background:var(--c);color:#04121c}
+#mid{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 16px}
+#orbw{position:relative;width:min(58vw,250px);aspect-ratio:1}
+#orb{position:absolute;inset:14%;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#d9fbff 0,var(--c) 22%,var(--b) 50%,#06306a 80%);box-shadow:0 0 40px var(--b),0 0 90px rgba(30,167,255,.5);transition:transform .3s;animation:br 3.5s ease-in-out infinite}
+.rg{position:absolute;inset:0;border-radius:50%;border:2px dashed var(--ln);animation:sp 20s linear infinite}
+.rg+.rg{inset:6%;border:3px solid transparent;border-top-color:var(--c);border-bottom-color:var(--c);animation-duration:6s;animation-direction:reverse}
+body.listening{--c:#5bff9a;--b:#1fd66b}body.thinking{--c:#ffc247;--b:#e69500}body.speaking{--c:#ff7fa0;--b:#e0356a}
+body.listening #orb{animation:pu .7s ease-in-out infinite alternate}
+body.thinking .rg+.rg{animation-duration:1s}
+body.speaking #orb{animation:pu .4s ease-in-out infinite alternate}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes br{50%{transform:scale(1.04)}}
+@keyframes pu{to{transform:scale(1.12)}}
+#st{font-size:12px;letter-spacing:.25em;color:var(--c);text-transform:uppercase;min-height:16px}
+#cap{max-width:560px;width:100%;max-height:26vh;overflow-y:auto;text-align:center;font-size:17px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+#you{font-size:13px;color:var(--dm);min-height:18px;text-align:center;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#card{display:none;align-items:center;gap:12px;background:var(--pn);border:1px solid var(--c);border-radius:14px;padding:10px 12px;max-width:560px;width:100%;box-shadow:0 0 16px rgba(30,167,255,.35)}
+#card.on{display:flex}
+#card i{font-style:normal;font-size:28px}
+#card span{flex:1;font-size:15px;overflow-wrap:anywhere}
+#card a{background:var(--c);color:#04121c;font-weight:600;text-decoration:none;border-radius:20px;padding:10px 16px;font-size:14px;white-space:nowrap}
+#apps{display:flex;gap:8px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}
+#apps button{flex:none;background:var(--pn);border:1px solid var(--ln);color:var(--tx);border-radius:12px;padding:8px 10px;font-size:11px;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px}
+#apps button span{font-size:22px}
+#bar{display:flex;gap:8px;padding:6px 14px 12px}
+#in{flex:1;min-width:0;background:var(--pn);border:1px solid var(--ln);border-radius:24px;color:var(--tx);padding:12px 16px;font-size:16px;outline:none}
+#in:focus{border-color:var(--c)}
+#go{width:46px;height:46px;border-radius:50%;border:1px solid var(--ln);background:var(--c);color:#04121c;font-size:20px}
+#modal{position:fixed;inset:0;background:rgba(0,8,18,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal.on{display:flex}
+#mb{width:min(420px,100%);max-height:86vh;overflow:auto;background:#06192e;border:1px solid var(--ln);border-radius:14px;padding:14px}
+#mb h3{margin:0 0 10px;color:var(--c);font-size:15px;letter-spacing:.1em}
+#mb input{width:100%;padding:10px;background:#031225;border:1px solid var(--ln);border-radius:8px;color:var(--tx);font-size:16px;margin-bottom:8px}
+.ct{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(46,170,255,.2);font-size:14px}
+.ct button{background:none;border:0;color:#ff7fa0;font-size:16px}
+</style>
+</head>
+<body>
+<div id="top"><b>JARVIS</b><div style="display:flex;gap:8px"><button class="sm" id="hf">🔁 Hands-free</button><button class="sm" id="cb">👥 Contacts</button></div></div>
+<div id="mid">
+<div id="orbw"><div class="rg"></div><div class="rg"></div><button id="orb" aria-label="Tap to speak"></button></div>
+<div id="st">Tap the orb and speak</div>
+<div id="you"></div>
+<div id="cap">Good day. Tell me what you need: call someone, send a WhatsApp or text, play music, navigate, check your calendar or search the web.</div>
+<div id="card"><i id="ci"></i><span id="cl"></span><a id="ca" href="#" target="_blank" rel="noopener">Open</a></div>
+</div>
+<div id="apps"></div>
+<div id="bar"><input id="in" placeholder="Or type a command…" autocomplete="off"><button id="go" aria-label="Send">➤</button></div>
+<div id="modal"><div id="mb"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let sample=null,rec=null,listening=false,busy=false,hands=false,state="",history=[],timers=[];
+const enc=encodeURIComponent;
+const IDLE="Tap the orb and speak";
+function setState(s,t){state=s;document.body.classList.remove("listening","thinking","speaking");if(s)document.body.classList.add(s);$("st").textContent=t||({listening:"Listening…",thinking:"Thinking…",speaking:"Speaking…"})[s]||IDLE}
+function say(t){$("cap").textContent=t;$("cap").scrollTop=0}
+
+/* contacts (kept in this browser only) */
+function contacts(){try{return JSON.parse(localStorage.getItem("jv_ct")||"{}")}catch(e){return{}}}
+function saveC(c){try{localStorage.setItem("jv_ct",JSON.stringify(c))}catch(e){}}
+function resolve(to){if(!to)return{};const t=String(to).trim();
+if(/^\+?[\d][\d\s\-()]{5,}$/.test(t))return{num:t.replace(/[^\d+]/g,""),name:t};
+const c=contacts(),l=t.toLowerCase();const k=Object.keys(c).find(n=>n===l)||Object.keys(c).find(n=>l.includes(n)||n.includes(l));
+return k?{num:c[k],name:k}:{missing:t}}
+
+/* actions -> app deep links */
+const OPEN={whatsapp:["https://wa.me/","💬","WhatsApp"],phone:["tel:","📞","Phone"],messages:["sms:","✉️","Messages"],youtube:["https://www.youtube.com","▶️","YouTube"],spotify:["https://open.spotify.com","🎧","Spotify"],gmail:["https://mail.google.com","📧","Gmail"],calendar:["https://calendar.google.com","🗓","Calendar"],maps:["https://www.google.com/maps","🗺","Maps"],browser:["https://www.google.com","🌐","Browser"]};
+function build(a){const T=a.type,q=a.query||a.text||"";
+if(T==="open"){const o=OPEN[String(a.app||"").toLowerCase()];return o?{url:o[0],icon:o[1],label:"Open "+o[2]}:{err:"I don’t know that app yet."}}
+if(T==="call"||T==="sms"||T==="whatsapp"){const r=resolve(a.to);if(r.missing)return{need:r.missing};
+ if(T==="call")return{url:"tel:"+(r.num||""),icon:"📞",label:r.num?"Call "+r.name:"Open the dialer"};
+ if(T==="sms")return{url:"sms:"+(r.num||"")+(a.text?"?body="+enc(a.text):""),icon:"✉️",label:"Text "+(r.name||"someone")+(a.text?": "+a.text:"")};
+ const n=(r.num||"").replace(/\D/g,"");return{url:"https://wa.me/"+n+(a.text?"?text="+enc(a.text):""),icon:"💬",label:"WhatsApp "+(r.name||"a contact")+(a.text?": "+a.text:"")}}
+if(T==="youtube")return{url:q?"https://www.youtube.com/results?search_query="+enc(q):"https://www.youtube.com",icon:"▶️",label:"YouTube: "+(q||"home")};
+if(T==="spotify")return{url:q?"https://open.spotify.com/search/"+enc(q):"https://open.spotify.com",icon:"🎧",label:"Spotify: "+(q||"home")};
+if(T==="email"){const to=/@/.test(a.to||"")?a.to:"";return{url:"mailto:"+to+"?subject="+enc(a.subject||"")+"&body="+enc(a.text||""),icon:"📧",label:"Email draft"+(to?" to "+to:"")+(a.subject?": "+a.subject:"")}}
+if(T==="calendar"){let s=new Date(a.start),e=a.end?new Date(a.end):null;if(isNaN(s))s=new Date(Date.now()+36e5);if(!e||isNaN(e))e=new Date(s.getTime()+36e5);
+ const f=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,"");
+ return{url:"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+enc(a.title||a.text||"Event")+"&dates="+f(s)+"/"+f(e)+"&details="+enc(a.text||""),icon:"🗓",label:"Add event: "+(a.title||a.text||"Event")}}
+if(T==="maps")return{url:q?"https://www.google.com/maps/search/?api=1&query="+enc(q):"https://www.google.com/maps",icon:"🗺",label:"Maps: "+(q||"home")};
+if(T==="directions")return{url:"https://www.google.com/maps/dir/?api=1&destination="+enc(q)+"&travelmode=driving",icon:"🧭",label:"Directions to "+q};
+if(T==="web")return{url:"https://www.google.com/search?q="+enc(q),icon:"🌐",label:"Search: "+q};
+return null}
+function fire(b){$("ci").textContent=b.icon;$("cl").textContent=b.label;$("ca").href=b.url;$("card").classList.add("on");
+try{const w=window.open(b.url,"_blank");if(w)try{w.opener=null}catch(e){}}catch(e){}}
+function act(a){const b=build(a);
+ if(!b)return null;
+ if(b.err)return b.err;
+ if(b.need){editC(b.need);return"I don’t have a number for "+b.need+" yet. Add it in Contacts, then ask me again."}
+ fire(b);return null}
+
+/* local quick parser */
+function quick(s){let m;const t=s.trim().replace(/[.!?]+$/,"");
+if(/\bwhat('?s| is)?( the)? time\b|\btime is it\b/i.test(t))return{say:"It is "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+"."};
+if(/\bwhat('?s| is)?( the)?( date|day)\b/i.test(t))return{say:"Today is "+new Date().toLocaleDateString([], {weekday:"long",month:"long",day:"numeric",year:"numeric"})+"."};
+if(m=t.match(/(?:set|start)(?: a)? timer (?:for )?(\d+(?:\.\d+)?)\s*(second|sec|minute|min|hour|hr)/i)){const n=parseFloat(m[1]),u=m[2][0].toLowerCase(),ms=n*(u==="s"?1e3:u==="m"?6e4:36e5),l=n+" "+(u==="s"?"second":u==="m"?"minute":"hour")+(n===1?"":"s");
+ timers.push(setTimeout(async()=>{const x="Timer complete: "+l+" have elapsed.";say(x);await speak(x);setState("")},ms));return{say:"Timer set for "+l+"."}}
+if(m=t.match(/^(?:call|phone|ring|dial)\s+(.+)/i))return{a:{type:"call",to:m[1]}};
+if(m=t.match(/^whatsapp\s+(.+?)(?:\s+(?:saying|say|that says|message)\s+(.+))?$/i))return{a:{type:"whatsapp",to:m[1],text:m[2]}};
+if(m=t.match(/^(?:text|sms|message)\s+(.+?)(?:\s+(?:saying|say|that says)\s+(.+))?$/i))return{a:{type:"sms",to:m[1],text:m[2]}};
+if(m=t.match(/^(?:play|watch)\s+(.+?)\s+on\s+youtube$/i)||t.match(/^youtube\s+(.+)/i))return{a:{type:"youtube",query:m[1]}};
+if(m=t.match(/^play\s+(.+?)\s+on\s+spotify$/i)||t.match(/^spotify\s+(.+)/i)||t.match(/^play\s+(?:some\s+)?(.+)/i))return{a:{type:"spotify",query:m[1]}};
+if(m=t.match(/^(?:navigate|directions?|take me|drive me)\s+(?:to\s+)?(.+)/i))return{a:{type:"directions",query:m[1]}};
+if(m=t.match(/^(?:find|show|search)\s+(.+?)\s+(?:on|in)\s+maps?$/i)||t.match(/^(?:map of|where is)\s+(.+)/i))return{a:{type:"maps",query:m[1]}};
+if(m=t.match(/^(?:search(?: the web)?(?: for)?|google|look up)\s+(.+)/i))return{a:{type:"web",query:m[1]}};
+if(m=t.match(/^open\s+(?:the\s+)?(whatsapp|phone|dialer|messages|youtube|spotify|gmail|calendar|maps|browser|chrome)$/i)){let k=m[1].toLowerCase();k=k==="dialer"?"phone":k==="chrome"?"browser":k;return{a:{type:"open",app:k}}}
+return null}
+
+/* brain */
+const PERSONA=()=>"You are J.A.R.V.I.S., a witty, courteous, capable British AI assistant on the user’s Android phone. Reply with ONLY a JSON object, no markdown: {\"reply\":\"short spoken reply, 1-3 sentences, plain text\",\"action\":null or {\"type\":\"call|sms|whatsapp|youtube|spotify|email|calendar|maps|directions|web|open\",\"to\":\"name or number exactly as the user said\",\"text\":\"message or body\",\"query\":\"search text\",\"subject\":\"\",\"title\":\"\",\"start\":\"ISO local datetime\",\"end\":\"ISO local datetime\",\"app\":\"whatsapp|phone|messages|youtube|spotify|gmail|calendar|maps|browser\"}}. Use an action only when the user wants something done in an app; otherwise action is null and you simply chat or answer. Never invent phone numbers or emails. Saved contacts: "+(Object.keys(contacts()).join(", ")||"none")+". Now: "+new Date().toString()+".";
+async function handle(text){text=text.trim();if(busy||!text)return;busy=true;stopListen();$("in").value="";$("you").textContent="“"+text+"”";$("card").classList.remove("on");
+ let out=null,a=null;const q=quick(text);
+ if(q){out=q.say;a=q.a;if(a&&!out)out="On it.";}
+ else if(!sample){out="My language core is offline. I can still open apps, set timers and tell the time."}
+ else{setState("thinking");
+  history.push({role:"user",content:text});history=history.slice(-10);while(history.length&&history[0].role!=="user")history.shift();
+  const msgs=history.map((h,i)=>i===0?{role:"user",content:PERSONA()+"\n\nConversation:\n"+h.content}:h);
+  try{const r=await sample(msgs,{cache:false});let raw=(r.text||"").replace(/```json|```/g,"").trim(),j=null;
+   try{j=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1))}catch(e){}
+   out=(j&&j.reply)||raw||"Done.";a=j&&j.action;history.push({role:"assistant",content:out})}
+  catch(e){out=e&&e.code==="not_granted"?"Permission to use my language core was declined.":e&&e.code==="rate_limited"?"I’m being rate limited. Give me a moment.":"I hit a snag. Please try again.";history.pop()}}
+ if(a){const msg=act(a);if(msg)out=msg}
+ say(out);await speak(out);busy=false;setState("");
+ if(hands)setTimeout(startListen,500)}
+
+/* voice */
+function speak(t){return new Promise(r=>{if(!window.speechSynthesis){r();return}speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t),vs=speechSynthesis.getVoices(),v=vs.find(v=>/en-GB/i.test(v.lang)&&/male|daniel|google uk/i.test(v.name))||vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
+ if(v)u.voice=v;u.pitch=.9;u.onend=u.onerror=()=>r();setState("speaking");speechSynthesis.speak(u)})}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function startListen(){if(!SR){say("Speech recognition isn’t available in this browser. Open this page in Chrome on Android, or type your commands.");return}
+ if(busy||listening)return;window.speechSynthesis&&speechSynthesis.cancel();
+ rec=new SR();rec.lang="en-US";rec.interimResults=true;rec.continuous=false;let fin="",last="";
+ rec.onstart=()=>{listening=true;setState("listening")};
+ rec.onresult=e=>{let t="";for(const r of e.results){t+=r[0].transcript;if(r.isFinal)fin=t}last=t;$("you").textContent="“"+t+"”"};
+ rec.onerror=e=>{listening=false;setState("");if(/not-allowed|service-not-allowed/.test(e.error)){hands=false;$("hf").classList.remove("on");say("Microphone access was blocked. Allow it in Chrome’s site settings, or type instead.")}};
+ rec.onend=()=>{listening=false;const t=(fin||last).trim();if(t)handle(t);else{setState("");if(hands&&!busy)setTimeout(startListen,800)}};
+ try{rec.start()}catch(e){}}
+function stopListen(){if(rec&&listening){try{rec.abort()}catch(e){}}listening=false}
+$("orb").onclick=()=>listening?rec.stop():startListen();
+$("go").onclick=()=>handle($("in").value);
+$("in").addEventListener("keydown",e=>{if(e.key==="Enter")handle($("in").value)});
+$("hf").onclick=()=>{hands=!hands;$("hf").classList.toggle("on",hands);if(hands)startListen();else stopListen()};
+if(window.speechSynthesis)speechSynthesis.getVoices();
+
+/* app row */
+[["whatsapp","💬","WhatsApp"],["phone","📞","Phone"],["messages","✉️","SMS"],["youtube","▶️","YouTube"],["spotify","🎧","Spotify"],["gmail","📧","Gmail"],["calendar","🗓","Calendar"],["maps","🗺","Maps"],["browser","🌐","Browser"]].forEach(([k,i,n])=>{
+ const b=document.createElement("button");const s=document.createElement("span");s.textContent=i;b.append(s,n);b.onclick=()=>fire(build({type:"open",app:k}));$("apps").appendChild(b)});
+
+/* contacts modal */
+function closeM(){$("modal").classList.remove("on")}
+$("modal").onclick=e=>{if(e.target.id==="modal")closeM()};
+function editC(prefill){const mb=$("mb");mb.textContent="";
+ const h=document.createElement("h3");h.textContent="CONTACTS";const n=document.createElement("input");n.placeholder="Name (e.g. Mom)";n.value=prefill||"";
+ const p=document.createElement("input");p.placeholder="Number with country code (+91…)";p.type="tel";
+ const add=document.createElement("button");add.className="sm on";add.textContent="Save contact";
+ const pick=document.createElement("button");pick.className="sm";pick.textContent="Pick from phone";pick.style.marginLeft="8px";
+ const list=document.createElement("div");list.style.marginTop="10px";const cl=document.createElement("button");cl.className="sm";cl.textContent="Close";cl.style.marginTop="10px";
+ const draw=()=>{list.textContent="";const c=contacts();Object.keys(c).forEach(k=>{const r=document.createElement("div");r.className="ct";const s=document.createElement("span");s.textContent=k+" · "+c[k];const x=document.createElement("button");x.textContent="✕";x.onclick=()=>{const d=contacts();delete d[k];saveC(d);draw()};r.append(s,x);list.appendChild(r)})};
+ add.onclick=()=>{const nm=n.value.trim().toLowerCase(),nu=p.value.replace(/[^\d+]/g,"");if(nm&&nu.length>5){const c=contacts();c[nm]=nu;saveC(c);n.value="";p.value="";draw()}};
+ pick.onclick=async()=>{try{const r=await navigator.contacts.select(["name","tel"],{multiple:false});if(r&&r[0]){n.value=(r[0].name||[""])[0];p.value=(r[0].tel||[""])[0]}}catch(e){pick.textContent="Not supported here"}};
+ cl.onclick=closeM;mb.append(h,n,p,add,pick,list,cl);draw();$("modal").classList.add("on")}
+$("cb").onclick=()=>editC();
+
+(async()=>{try{if(window.claude)sample=await claude.use("sample")}catch(e){sample=null}})();
+</script>
+</body>
+</html>
